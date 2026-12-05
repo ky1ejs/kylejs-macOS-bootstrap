@@ -25,9 +25,9 @@ function verify_install_pyenv() {
 
 function install_pyenv() {
   startNewSection
-  if verify_install_python; then
+  if verify_install_pyenv; then
     printMessage "Python is already installed and verified" "$green"
-    exit 0
+    return 0
   fi
   
   # Check for Homebrew dependency

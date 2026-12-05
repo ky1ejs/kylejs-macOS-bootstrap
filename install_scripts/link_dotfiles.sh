@@ -35,7 +35,7 @@ function link_dotfiles() {
     # Link bin directory if it exists
     if [ -d "$pwd_dir/bin" ]; then
         local bin_target="$HOME/bin"
-        if [ -e "$bin_target" ]; then
+        if [ -e "$bin_target" ] || [ -L "$bin_target" ]; then
             if [ -L "$bin_target" ]; then
                 # Remove existing symlink
                 rm "$bin_target"
@@ -63,7 +63,7 @@ function link_dotfiles() {
             fi
             
             # Handle existing target
-            if [ -e "$home_path" ]; then
+            if [ -e "$home_path" ] || [ -L "$home_path" ]; then
                 if [ -L "$home_path" ]; then
                     # Remove existing symlink
                     rm "$home_path"

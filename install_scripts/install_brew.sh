@@ -13,53 +13,49 @@ function brewFilePath() {
   fi
 }
 
-# Verification function for Homebrew installation
+# Succeeds when Homebrew is installed and both Brewfiles are satisfied, so a
+# run after a `git pull` installs whatever the Brewfiles have gained since.
 function verify_install_brew() {
     # update the PATH to include Homebrew
-    export PATH="/opt/homebrew/bin:$PATH"
+    if [[ ":$PATH:" != *":/opt/homebrew/bin:"* ]]; then
+      export PATH="/opt/homebrew/bin:$PATH"
+    fi
 
-    # Check if Homebrew is installed
     if ! exists "brew"; then
       return 1  # Not completed
     fi
 
-    # Run brew bundle check on the common Brewfile
-    if ! brew bundle check --file="Brewfile" >/dev/null 2>&1; then
-      printMessage "Brewfile is partially installed or needs updating" "$yellow"
-     fi
-
-    
+    local status=0
     local BREWFILE=$(brewFilePath)
-    # Use brew bundle check to see if packages are installed
-    if ! brew bundle check --file="$BREWFILE" >/dev/null 2>&1; then
-      printMessage "Brewfile for $MACHINE_TYPE is partially installed or needs updating" "$yellow"
-    fi
-        
-    return 0  # Fully completed
+    for brewfile in "Brewfile" "$BREWFILE"; do
+      if ! brew bundle check --file="$brewfile" >/dev/null 2>&1; then
+        printMessage "$brewfile is partially installed or needs updating" "$yellow"
+        status=2
+      fi
+    done
+
+    return $status
 }
 
 function install_brew() {
   if verify_install_brew; then
     printMessage "Homebrew is already installed and verified" "$green"
-    exit 0
+    return 0
   fi
 
-  # update the PATH to include Homebrew if it doesn't include
-  if [[ ":$PATH:" != *":/opt/homebrew/bin:"* ]]; then
-    export PATH="/opt/homebrew/bin:$PATH"
+  if ! exists "brew"; then
+    # Check for Xcode dependency
+    if [ ! -d /Applications/Xcode.app ]; then
+      handleError "Xcode needs to be installed to setup homebrew"
+    fi
+
+    if /bin/bash -c "$(curl -fsSL ${BREW_URL})"; then
+      printMessage "Homebrew installed successfully" "$green"
+    else
+      handleError "Failed to install Homebrew"
+    fi
   fi
 
-  # Check for Xcode dependency
-  if [ ! -d /Applications/Xcode.app ]; then
-    handleError "Xcode needs to be installed to setup homebrew"
-  fi
-  
-  if /bin/bash -c "$(curl -fsSL ${BREW_URL})"; then
-    printMessage "Homebrew installed successfully" "$green"
-  else
-    handleError "Failed to install Homebrew"
-  fi
-  
   # Update Homebrew
   printMessage "Updating Homebrew" "$green"
   if brew update; then
@@ -67,21 +63,15 @@ function install_brew() {
   else
     printMessage "Warning: Homebrew update failed" "$red"
   fi
-  
-  # Install common Brewfile
-  printMessage "Installing common Brewfile" "$green"
-  if brew bundle --file="Brewfile"; then
-    printMessage "Common Brewfile installed successfully" "$green"
-  else
-    handleError "Some failures in installing common Brewfile" "$red"
-  fi
 
-  # Install packages from Brewfile
+  # brew bundle installs only what is missing, so running it again is safe.
   local BREWFILE=$(brewFilePath)
-  printMessage "Installing packages and apps from Brewfile" "$green"
-  if brew bundle --file="$BREWFILE"; then
-    printMessage "$BREWFILE packages installed successfully" "$green"
-  else
-    handleError "Some failures in installing packages for $BREWFILE" "$red"
-  fi
+  for brewfile in "Brewfile" "$BREWFILE"; do
+    printMessage "Installing packages and apps from $brewfile" "$green"
+    if brew bundle --file="$brewfile"; then
+      printMessage "$brewfile packages installed successfully" "$green"
+    else
+      handleError "Some failures in installing packages for $brewfile"
+    fi
+  done
 }

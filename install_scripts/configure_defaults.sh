@@ -21,14 +21,21 @@ function verify_configure_defaults() {
         return 1  # Not completed
     fi
     
-    # Check if plist files have been copied
-    if [ ! -f "$HOME/Library/Preferences/com.apple.dock.plist" ] || \
-       [ ! -f "$HOME/Library/Preferences/com.apple.finder.plist" ] || \
-       [ ! -f "$HOME/Library/Preferences/com.apple.Terminal.plist" ]; then
-        return 2  # Partially completed
-    fi
-    
     return 0  # Fully completed
+}
+
+# Loads a saved plist into a preferences domain through cfprefsd, which a file
+# copied into ~/Library/Preferences would not reliably reach.
+function import_plist() {
+    local domain="$1"
+    local plist="$2"
+    if defaults import "$domain" "$plist"; then
+        return 0
+    fi
+    # Safari's settings live in its sandbox container, which Terminal can
+    # write to only with Full Disk Access.
+    printMessage "Could not import $plist into $domain" "$yellow"
+    return 1
 }
 
 function configure_defaults() {
@@ -52,22 +59,25 @@ function configure_defaults() {
     defaults write com.apple.screencapture location ~/Downloads
     killall SystemUIServer
 
-    # Copy plist files for Dock, Finder, and Terminal
-
-    # Copy relevant dock based on machine type
-    local dock_plist_path="$HOME/Library/Preferences/com.apple.dock.plist"
+    # Dock, Finder, Terminal and Safari come from saved plists. Importing them
+    # replaces those apps' current settings, the Dock's layout included, so a
+    # Mac that is already set up is asked first, and the answer defaults to no.
+    local dock_plist="plists/com.apple.dock.plist.personal"
     if [[ "$MACHINE_TYPE" == "work" ]]; then
-        cp -f plists/com.apple.dock.plist.work "$dock_plist_path"
-    else
-        cp -f plists/com.apple.dock.plist.personal "$dock_plist_path"
+        dock_plist="plists/com.apple.dock.plist.work"
     fi
-    killall Dock
 
-    cp -f plists/com.apple.finder.plist ~/Library/Preferences/com.apple.finder.plist
-    killall Finder
-
-    cp -f plists/com.apple.Terminal.plist ~/Library/Preferences/com.apple.Terminal.plist
-    cp -f plists/com.apple.Terminal.plist ~/Library/Preferences/com.apple.Safari.plist
+    echo "Replace your Dock, Finder, Terminal and Safari settings with the ones saved in plists/? (y/N)"
+    local replace_plists
+    read -r replace_plists
+    if [[ "$replace_plists" == [Yy]* ]]; then
+        import_plist com.apple.dock "$dock_plist" && killall Dock
+        import_plist com.apple.finder plists/com.apple.finder.plist && killall Finder
+        import_plist com.apple.Terminal plists/com.apple.Terminal.plist
+        import_plist com.apple.Safari plists/com.apple.Safari.plist
+    else
+        printMessage "Kept the current Dock, Finder, Terminal and Safari settings" "$yellow"
+    fi
 
     # Set up quick look for provisioning profiles
     if ! $(exists "brew"); then
