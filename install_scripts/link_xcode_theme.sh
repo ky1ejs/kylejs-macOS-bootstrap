@@ -31,7 +31,7 @@ function link_xcode_theme() {
     
     if verify_link_xcode_theme; then
         printMessage "Xcode theme is already linked" "$green"
-        exit 0
+        return 0
     fi
 
     # Check for Xcode dependency

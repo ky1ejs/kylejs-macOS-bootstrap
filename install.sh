@@ -23,12 +23,17 @@ echo "██   ██ ██    ██ ██    ██    ██         ██
 echo "██████   ██████   ██████     ██    ███████    ██    ██   ██ ██   ██ ██      "
 echo ""
 
+# Every path below is relative to the repo, and the links it makes point into
+# it, so run from here wherever the script was started from.
+cd "$(dirname "$0")" || exit 1
+
 source functions.sh
 source install_scripts/install_brew.sh
 source install_scripts/install_node.sh
 source install_scripts/install_pyenv.sh
 source install_scripts/install_rbenv.sh
 source install_scripts/link_dotfiles.sh
+source install_scripts/configure_ssh.sh
 source install_scripts/configure_defaults.sh
 source install_scripts/link_xcode_theme.sh
 source install_scripts/install_jenv.sh
@@ -105,7 +110,9 @@ wait_for_app "/Applications/Xcode.app" "Xcode" "https://developer.apple.com/down
 # Check if Rosetta is installed
 startNewSection
 printMessage "Checking if Rosetta is installed..." "$yellow"
-if ! /usr/sbin/softwareupdate --install-rosetta --agree-to-license; then
+if /usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null; then
+  printMessage "Rosetta is already installed." "$green"
+elif ! /usr/sbin/softwareupdate --install-rosetta --agree-to-license; then
   echo "Failed to install Rosetta. Please check your internet connection and try again."
   exit 1
 else
@@ -115,7 +122,8 @@ fi
 # Array of install configurations: "verify_func:install_func:action_msg:completion_msg"
 install_configs=(
   "verify_link_dotfiles:link_dotfiles:Linking dotfiles...:Dotfiles linked..."
-  "verify_install_brew:install_brew:Homebrew is not installed. Installing Homebrew...:Homebrew and Brewfile have been installed..."
+  "verify_configure_ssh:configure_ssh:Adding the homelab hosts to ~/.ssh/config...:~/.ssh/config includes the homelab hosts..."
+  "verify_install_brew:install_brew:Installing Homebrew and the Brewfiles...:Homebrew and the Brewfiles have been installed..."
   "verify_configure_defaults:configure_defaults:Configuring system defaults...:System defaults have been configured..."
   "verify_link_xcode_theme:link_xcode_theme:Linking Xcode theme...:Xcode theme has been linked..."
   "verify_install_node:install_node:Node.js is not installed. Installing Node.js...:Node.js has been installed..."
@@ -150,7 +158,7 @@ printMessage "All that remains is for you to configure the following application
 printMessage "1Password, 1Password CLI, and 1Password SSH Agent" "$yellow"
 printMessage "Raycast – the config is in your 1Password vault" "$yellow"
 printMessage "GPG signing keys" "$yellow"
-printfmessage "Create a git config.local and config.spotify based on config.example" "$yellow"
+printMessage "Create a git config.local and config.spotify based on config.example" "$yellow"
 
 startNewSection
 printMessage "Here are some apps that aren't configured that you might want to configure"

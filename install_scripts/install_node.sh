@@ -22,7 +22,7 @@ function install_node() {
   startNewSection
   if verify_install_node; then
     printMessage "Node.js is already installed and verified" "$green"
-    exit 0
+    return 0
   fi
 
   # Check for Homebrew dependency

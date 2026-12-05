@@ -35,7 +35,7 @@ function install_jenv() {
   startNewSection
   if verify_install_jenv; then
       printMessage "Java is already installed and verified" "$green"
-      exit 0
+      return 0
   fi
 
   # Check for Homebrew dependency
@@ -66,7 +66,7 @@ function install_jenv() {
       echo "Then run 'jenv global 21.0' to set it as the global version."
       echo "Press Enter to continue after adding the latest Java version to jenv."
       read -r
-      if ! check_jenv_for_latest_version; then
+      if check_jenv_for_latest_version; then
         echo "Java 21 added to jenv successfully."
         jenv global 21.0
         break

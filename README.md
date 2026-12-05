@@ -23,11 +23,13 @@ The links point into the checkout, so the same files serve every Mac. Edit them 
 
 #### SSH to the homelab
 
-`Dotfiles/.config/ssh/config` defines `ssh nas` and `ssh ms` (the Mac Studio). Each one uses the tailnet name while Tailscale is connected and the LAN address while it is not. `ssh ms-unlock` unlocks the Mac Studio's FileVault after a restart, at home or away, as the `worker` user, which logs it in. `~/.ssh/config` stays per machine, and is not linked, because `~/.ssh` also holds `known_hosts`. To use the shared hosts, put this line at the top of it, above any `Host *`:
+`Dotfiles/.config/ssh/config` defines `ssh nas` and `ssh ms` (the Mac Studio). Each one uses the tailnet name while Tailscale is connected and the LAN address while it is not. `ssh ms-unlock` unlocks the Mac Studio's FileVault after a restart, at home or away, as the `worker` user, which logs it in. `~/.ssh/config` stays per machine, and is not linked, because `~/.ssh` also holds `known_hosts`. It reads the shared hosts with one line at its top, above any `Host *`, which `install.sh` adds (backing up the file first) if it is missing. `link.sh` leaves it alone, so the Mac Studio does not pick up the laptop's ways in. To add it by hand:
 
 ```
 Include ~/.config/ssh/config
 ```
+
+`install.sh` is safe to run again, for instance after a `git pull` on a Mac that is already set up: each step checks whether it is done first, and does only what is missing. It asks before replacing the Dock, Finder, Terminal and Safari settings.
 
 ### Things to do before running the install script
 
